@@ -441,6 +441,15 @@ namespace Unity.Netcode.Transports.UTP
 
         private State m_State = State.Disconnected;
         private NetworkDriver m_Driver;
+
+#if UNITY_6000_3_OR_NEWER
+        // Identifies this transport to TransportInitialized/TransportDisposed listeners (Multiplayer Tools), as
+        // GetInstanceID() did: that is an error from Unity 6000.4 and EntityId does not fit an int.
+        private static int s_NextTransportId;
+        private readonly int m_TransportId = ++s_NextTransportId;
+#else
+        private int m_TransportId => GetInstanceID();
+#endif
         private NetworkSettings m_NetworkSettings;
         private ulong m_ServerClientId;
 
@@ -483,7 +492,7 @@ namespace Unity.Netcode.Transports.UTP
                 out m_UnreliableSequencedFragmentedPipeline,
                 out m_ReliableSequencedPipeline);
 
-            TransportInitialized?.Invoke(GetInstanceID(), NetworkDriver);
+            TransportInitialized?.Invoke(m_TransportId, NetworkDriver);
         }
 
         private void DisposeInternals()
@@ -502,7 +511,7 @@ namespace Unity.Netcode.Transports.UTP
 
             m_SendQueue.Clear();
 
-            TransportDisposed?.Invoke(GetInstanceID());
+            TransportDisposed?.Invoke(m_TransportId);
         }
 
         private NetworkPipeline SelectSendPipeline(NetworkDelivery delivery)

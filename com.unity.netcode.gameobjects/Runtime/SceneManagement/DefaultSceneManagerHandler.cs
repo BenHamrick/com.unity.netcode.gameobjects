@@ -71,14 +71,14 @@ namespace Unity.Netcode
                 SceneNameToSceneHandles.Add(scene.name, new Dictionary<int, SceneEntry>());
             }
 
-            if (!SceneNameToSceneHandles[scene.name].ContainsKey(scene.handle))
+            if (!SceneNameToSceneHandles[scene.name].ContainsKey(SceneHandleId.Of(scene)))
             {
                 var sceneEntry = new SceneEntry()
                 {
                     IsAssigned = true,
                     Scene = scene
                 };
-                SceneNameToSceneHandles[scene.name].Add(scene.handle, sceneEntry);
+                SceneNameToSceneHandles[scene.name].Add(SceneHandleId.Of(scene), sceneEntry);
             }
             else
             {
@@ -121,14 +121,14 @@ namespace Unity.Netcode
             foreach (var scene in scenesWithSceneName)
             {
                 // If we don't have the handle, then we can use that scene
-                if (!SceneNameToSceneHandles[scene.name].ContainsKey(scene.handle))
+                if (!SceneNameToSceneHandles[scene.name].ContainsKey(SceneHandleId.Of(scene)))
                 {
                     return true;
                 }
 
                 // If we have an entry, but it is not yet assigned (i.e. preloaded)
                 // then we can use that.
-                if (!SceneNameToSceneHandles[scene.name][scene.handle].IsAssigned)
+                if (!SceneNameToSceneHandles[scene.name][SceneHandleId.Of(scene)].IsAssigned)
                 {
                     return true;
                 }
@@ -179,17 +179,17 @@ namespace Unity.Netcode
                     SceneNameToSceneHandles.Add(scene.name, new Dictionary<int, SceneEntry>());
                 }
 
-                if (!SceneNameToSceneHandles[scene.name].ContainsKey(scene.handle))
+                if (!SceneNameToSceneHandles[scene.name].ContainsKey(SceneHandleId.Of(scene)))
                 {
                     var sceneEntry = new SceneEntry()
                     {
                         IsAssigned = false,
                         Scene = scene
                     };
-                    SceneNameToSceneHandles[scene.name].Add(scene.handle, sceneEntry);
-                    if (!scenesLoaded.ContainsKey(scene.handle))
+                    SceneNameToSceneHandles[scene.name].Add(SceneHandleId.Of(scene), sceneEntry);
+                    if (!scenesLoaded.ContainsKey(SceneHandleId.Of(scene)))
                     {
-                        scenesLoaded.Add(scene.handle, scene);
+                        scenesLoaded.Add(SceneHandleId.Of(scene), scene);
                     }
                 }
                 else
@@ -233,9 +233,9 @@ namespace Unity.Netcode
         {
             if (SceneNameToSceneHandles.ContainsKey(scene.name))
             {
-                if (SceneNameToSceneHandles[scene.name].ContainsKey(scene.handle))
+                if (SceneNameToSceneHandles[scene.name].ContainsKey(SceneHandleId.Of(scene)))
                 {
-                    SceneNameToSceneHandles[scene.name].Remove(scene.handle);
+                    SceneNameToSceneHandles[scene.name].Remove(SceneHandleId.Of(scene));
                 }
                 if (SceneNameToSceneHandles[scene.name].Count == 0)
                 {
@@ -364,9 +364,9 @@ namespace Unity.Netcode
                     }
 
                     // If the scene is not already in the ScenesLoaded list, then add it
-                    if (!sceneManager.ScenesLoaded.ContainsKey(scene.handle))
+                    if (!sceneManager.ScenesLoaded.ContainsKey(SceneHandleId.Of(scene)))
                     {
-                        sceneManager.ScenesLoaded.Add(scene.handle, scene);
+                        sceneManager.ScenesLoaded.Add(SceneHandleId.Of(scene), scene);
                     }
                 }
             }

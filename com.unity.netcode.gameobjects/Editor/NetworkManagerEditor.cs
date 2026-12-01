@@ -588,7 +588,7 @@ namespace Unity.Netcode.Editor
                 }
 
                 var networkPrefabs = m_NetworkManager.NetworkConfig.MigrateOldNetworkPrefabsToNetworkPrefabsList();
-                string path = Path.Combine(directory, $"NetworkPrefabs-{m_NetworkManager.GetInstanceID()}.asset");
+                string path = Path.Combine(directory, $"NetworkPrefabs-{m_NetworkManager.GetHashCode()}.asset");
                 Debug.Log("Saving migrated Network Prefabs List to " + path);
                 AssetDatabase.CreateAsset(networkPrefabs, path);
                 EditorUtility.SetDirty(m_NetworkManager);

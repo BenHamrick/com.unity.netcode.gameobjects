@@ -790,13 +790,13 @@ namespace Unity.Netcode
                 for (int i = 0; i < SceneManager.sceneCount; i++)
                 {
                     var loadedScene = SceneManager.GetSceneAt(i);
-                    ScenesLoaded.Add(loadedScene.handle, loadedScene);
+                    ScenesLoaded.Add(SceneHandleId.Of(loadedScene), loadedScene);
                 }
                 SceneManagerHandler.PopulateLoadedScenes(ref ScenesLoaded, NetworkManager);
             }
 
             // Add to the server to client scene handle table
-            UpdateServerClientSceneHandle(DontDestroyOnLoadScene.handle, DontDestroyOnLoadScene.handle, DontDestroyOnLoadScene);
+            UpdateServerClientSceneHandle(SceneHandleId.Of(DontDestroyOnLoadScene), SceneHandleId.Of(DontDestroyOnLoadScene), DontDestroyOnLoadScene);
         }
 
         /// <summary>
@@ -898,9 +898,9 @@ namespace Unity.Netcode
                     var sceneLoaded = SceneManager.GetSceneAt(i);
                     if (sceneLoaded.name == sceneName)
                     {
-                        if (!ScenesLoaded.ContainsKey(sceneLoaded.handle))
+                        if (!ScenesLoaded.ContainsKey(SceneHandleId.Of(sceneLoaded)))
                         {
-                            ScenesLoaded.Add(sceneLoaded.handle, sceneLoaded);
+                            ScenesLoaded.Add(SceneHandleId.Of(sceneLoaded), sceneLoaded);
                             SceneManagerHandler.StartTrackingScene(sceneLoaded, true, NetworkManager);
                             return sceneLoaded;
                         }
@@ -928,7 +928,7 @@ namespace Unity.Netcode
             {
                 clientSceneHandle = ServerSceneHandleToClientSceneHandle[serverSceneHandle];
                 // If we were already set, then ignore
-                if (SceneBeingSynchronized.IsValid() && SceneBeingSynchronized.isLoaded && SceneBeingSynchronized.handle == clientSceneHandle)
+                if (SceneBeingSynchronized.IsValid() && SceneBeingSynchronized.isLoaded && SceneHandleId.Of(SceneBeingSynchronized) == clientSceneHandle)
                 {
                     return;
                 }
@@ -948,7 +948,7 @@ namespace Unity.Netcode
             else
             {
                 // Most common scenario for DontDestroyOnLoad is when NetworkManager is set to not be destroyed
-                if (serverSceneHandle == DontDestroyOnLoadScene.handle)
+                if (serverSceneHandle == SceneHandleId.Of(DontDestroyOnLoadScene))
                 {
                     SceneBeingSynchronized = NetworkManager.gameObject.scene;
                     return;
@@ -975,7 +975,7 @@ namespace Unity.Netcode
         {
             if (ScenePlacedObjects.ContainsKey(globalObjectIdHash))
             {
-                var sceneHandle = SceneBeingSynchronized.handle;
+                var sceneHandle = SceneHandleId.Of(SceneBeingSynchronized);
                 if (networkSceneHandle.HasValue && networkSceneHandle.Value != 0)
                 {
                     sceneHandle = ServerSceneHandleToClientSceneHandle[networkSceneHandle.Value];
@@ -1157,7 +1157,7 @@ namespace Unity.Netcode
         public SceneEventProgressStatus UnloadScene(Scene scene)
         {
             var sceneName = scene.name;
-            var sceneHandle = scene.handle;
+            var sceneHandle = SceneHandleId.Of(scene);
 
             if (!scene.isLoaded)
             {
@@ -1193,7 +1193,7 @@ namespace Unity.Netcode
             // This will be the message we send to everyone when this scene event sceneEventProgress is complete
             sceneEventProgress.SceneEventType = SceneEventType.UnloadEventCompleted;
 
-            ScenesLoaded.Remove(scene.handle);
+            ScenesLoaded.Remove(SceneHandleId.Of(scene));
             sceneEventProgress.SceneEventId = sceneEventData.SceneEventId;
             sceneEventProgress.OnSceneEventCompleted = OnSceneUnloaded;
             var sceneUnload = SceneManagerHandler.UnloadSceneAsync(scene, sceneEventProgress);
@@ -1657,7 +1657,7 @@ namespace Unity.Netcode
             else
             {
                 // For the client, we make a server scene handle to client scene handle look up table
-                if (!UpdateServerClientSceneHandle(sceneEventData.SceneHandle, nextScene.handle, nextScene))
+                if (!UpdateServerClientSceneHandle(sceneEventData.SceneHandle, SceneHandleId.Of(nextScene), nextScene))
                 {
                     // If the exact same handle exists then there are problems with using handles
                     throw new Exception($"Server Scene Handle ({sceneEventData.SceneHandle}) already exist!  Happened during scene load of {nextScene.name} with Client Handle ({nextScene.handle})");
@@ -1692,7 +1692,7 @@ namespace Unity.Netcode
             sceneEventData.AddDespawnedInSceneNetworkObjects();
 
             // Set the server's scene's handle so the client can build a look up table
-            sceneEventData.SceneHandle = scene.handle;
+            sceneEventData.SceneHandle = SceneHandleId.Of(scene);
 
             // Send all clients the scene load event
             for (int j = 0; j < NetworkManager.ConnectedClientsList.Count; j++)
@@ -1820,13 +1820,13 @@ namespace Unity.Netcode
                         continue;
                     }
                     sceneEventData.SceneHash = SceneHashFromNameOrPath(scene.path);
-                    sceneEventData.SceneHandle = scene.handle;
+                    sceneEventData.SceneHandle = SceneHandleId.Of(scene);
                 }
                 else if (!ValidateSceneBeforeLoading(scene.buildIndex, scene.name, LoadSceneMode.Additive))
                 {
                     continue;
                 }
-                sceneEventData.AddSceneToSynchronize(SceneHashFromNameOrPath(scene.path), scene.handle);
+                sceneEventData.AddSceneToSynchronize(SceneHashFromNameOrPath(scene.path), SceneHandleId.Of(scene));
             }
 
             sceneEventData.AddSpawnedNetworkObjects();
@@ -1960,7 +1960,7 @@ namespace Unity.Netcode
             }
 
             // For the client, we make a server scene handle to client scene handle look up table
-            if (!UpdateServerClientSceneHandle(sceneEventData.NetworkSceneHandle, nextScene.handle, nextScene))
+            if (!UpdateServerClientSceneHandle(sceneEventData.NetworkSceneHandle, SceneHandleId.Of(nextScene), nextScene))
             {
                 // If the exact same handle exists then there are problems with using handles
                 throw new Exception($"Server Scene Handle ({sceneEventData.SceneHandle}) already exist!  Happened during scene load of {nextScene.name} with Client Handle ({nextScene.handle})");
@@ -2022,7 +2022,7 @@ namespace Unity.Netcode
 
                     // If the NetworkObject does not have a parent and is not in the same scene as it is on the server side, then find the right scene
                     // and move it to that scene.
-                    if (networkObject.gameObject.scene.handle != networkObject.SceneOriginHandle && networkObject.transform.parent == null)
+                    if (SceneHandleId.Of(networkObject.gameObject.scene) != networkObject.SceneOriginHandle && networkObject.transform.parent == null)
                     {
                         if (ScenesLoaded.ContainsKey(networkObject.SceneOriginHandle))
                         {
@@ -2406,10 +2406,10 @@ namespace Unity.Netcode
             foreach (var networkObjectInstance in networkObjects)
             {
                 var globalObjectIdHash = networkObjectInstance.GlobalObjectIdHash;
-                var sceneHandle = networkObjectInstance.gameObject.scene.handle;
+                var sceneHandle = SceneHandleId.Of(networkObjectInstance.gameObject.scene);
                 // We check to make sure the NetworkManager instance is the same one to be "NetcodeIntegrationTestHelpers" compatible and filter the list on a per scene basis (for additive scenes)
                 if (networkObjectInstance.IsSceneObject != false && (networkObjectInstance.NetworkManager == NetworkManager ||
-                    networkObjectInstance.NetworkManagerOwner == null) && sceneHandle == sceneToFilterBy.handle)
+                    networkObjectInstance.NetworkManagerOwner == null) && sceneHandle == SceneHandleId.Of(sceneToFilterBy))
                 {
                     if (!ScenePlacedObjects.ContainsKey(globalObjectIdHash))
                     {
@@ -2505,11 +2505,11 @@ namespace Unity.Netcode
             }
 
             // Otherwise, add the NetworkObject into the list of NetworkObjects who's scene has changed
-            if (!ObjectsMigratedIntoNewScene.ContainsKey(networkObject.gameObject.scene.handle))
+            if (!ObjectsMigratedIntoNewScene.ContainsKey(SceneHandleId.Of(networkObject.gameObject.scene)))
             {
-                ObjectsMigratedIntoNewScene.Add(networkObject.gameObject.scene.handle, new List<NetworkObject>());
+                ObjectsMigratedIntoNewScene.Add(SceneHandleId.Of(networkObject.gameObject.scene), new List<NetworkObject>());
             }
-            ObjectsMigratedIntoNewScene[networkObject.gameObject.scene.handle].Add(networkObject);
+            ObjectsMigratedIntoNewScene[SceneHandleId.Of(networkObject.gameObject.scene)].Add(networkObject);
         }
 
         /// <summary>

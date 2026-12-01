@@ -492,7 +492,7 @@ namespace Unity.Netcode
                 if (SceneOriginHandle == 0 && value.IsValid() && value.isLoaded)
                 {
                     m_SceneOrigin = value;
-                    SceneOriginHandle = value.handle;
+                    SceneOriginHandle = SceneHandleId.Of(value);
                 }
             }
         }
@@ -507,7 +507,7 @@ namespace Unity.Netcode
             {
                 throw new Exception($"{nameof(GetSceneOriginHandle)} called when {nameof(SceneOriginHandle)} is still zero but the {nameof(NetworkObject)} is already spawned!");
             }
-            return SceneOriginHandle != 0 ? SceneOriginHandle : gameObject.scene.handle;
+            return SceneOriginHandle != 0 ? SceneOriginHandle : SceneHandleId.Of(gameObject.scene);
         }
 
         private void Awake()
@@ -1952,7 +1952,7 @@ namespace Unity.Netcode
                 return;
             }
 
-            SceneOriginHandle = scene.handle;
+            SceneOriginHandle = SceneHandleId.Of(scene);
             // Clients need to update the NetworkSceneHandle
             if (!NetworkManager.IsServer && NetworkManager.SceneManager.ClientSceneHandleToServerSceneHandle.ContainsKey(SceneOriginHandle))
             {
@@ -2001,7 +2001,7 @@ namespace Unity.Netcode
             // the NetworkManager is shutting down, the NetworkObject is not spawned, it is an in-scene placed
             // NetworkObject, or the GameObject's current scene handle is the same as the SceneOriginHandle
             if (!SceneMigrationSynchronization || NetworkManager == null || NetworkManager.ShutdownInProgress || !IsSpawned
-                || IsSceneObject != false || gameObject.scene.handle == SceneOriginHandle)
+                || IsSceneObject != false || SceneHandleId.Of(gameObject.scene) == SceneOriginHandle)
             {
                 return;
             }
